@@ -7,11 +7,11 @@ import { coursesResponse, errorResponse, pagesResponse, scheduleQuery } from "./
 function toScheduleQuery(query: Static<typeof scheduleQuery>): ScheduleQuery {
   return {
     page: query.page ?? 1,
-    kuliyyah: query.kuliyyah,
+    kuliyyah: query.kuliyyah ?? config.defaults.kuliyyah,
     study: query.study ?? "UG",
     course: query.course ?? "",
-    sem: query.sem,
-    session: query.session,
+    sem: query.sem ?? config.defaults.sem,
+    session: query.session ?? config.defaults.session,
   };
 }
 
@@ -38,7 +38,8 @@ export const createScheduleRoutes = (reader: IScheduleReader) =>
     {
       query: scheduleQuery,
       detail: {
-        description: "Fetch IIUM course schedules based on various parameters.",
+        summary: "Search course schedules",
+        description: "Returns one page of courses. Every parameter is optional. Data is normally up to 20 minutes old, or up to 24 hours while IIUM is down. Invalid parameters return a 422.",
         tags: ["Schedule"],
       },
       response: { 200: coursesResponse, 502: errorResponse },
@@ -55,7 +56,8 @@ export const createScheduleRoutes = (reader: IScheduleReader) =>
     {
       query: scheduleQuery,
       detail: {
-        description: "Fetch total number of pages available for the given schedule parameters.",
+        summary: "Count result pages",
+        description: "Returns how many pages `/api/schedule` has for the same parameters.",
         tags: ["Schedule"],
       },
       response: { 200: pagesResponse, 502: errorResponse },

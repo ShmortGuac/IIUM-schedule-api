@@ -19,6 +19,7 @@ export const config = {
   },
   // Update each semester; the old IIUM form's own defaults are no longer maintained.
   defaults: {
+    kuliyyah: "KICT",
     sem: "1",
     session: "2026/2027",
   },

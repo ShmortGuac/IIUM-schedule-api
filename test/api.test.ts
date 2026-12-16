@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { createApp } from "../src/app";
-import type { IScheduleReader } from "../src/domain/schedule";
+import { config } from "../src/config";
+import type { IScheduleReader, ScheduleQuery } from "../src/domain/schedule";
 import { HttpHtmlFetcher, UpstreamError } from "../src/scraper/HttpHtmlFetcher";
 
 const request = (reader: IScheduleReader, path: string) =>
@@ -45,6 +46,26 @@ describe("API", () => {
     const response = await request(down, "/health");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok" });
+  });
+});
+
+describe("API docs", () => {
+  test("list every route, with each parameter optional and described", async () => {
+    const docs = await (await request(working, "/docs/json")).json();
+    expect(Object.keys(docs.paths).sort()).toEqual(["/api/schedule", "/api/schedule/pages", "/health"]);
+
+    const { parameters } = docs.paths["/api/schedule"].get;
+    expect(parameters.map((p: any) => p.name)).toEqual(["page", "kuliyyah", "study", "course", "sem", "session"]);
+    for (const { required, schema, description } of parameters) {
+      expect(required).toBe(false);
+      expect(description ?? schema.description).toBeTruthy();
+    }
+  });
+
+  test("the documented defaults are the ones used", async () => {
+    let used: ScheduleQuery | undefined;
+    await request({ getPage: async (q) => { used = q; return { courses: [], totalPages: 1 }; } }, "/api/schedule");
+    expect(used!).toEqual({ page: 1, kuliyyah: "KICT", study: "UG", course: "", sem: config.defaults.sem, session: config.defaults.session });
   });
 });
 
