@@ -26,8 +26,13 @@ export interface Course {
   schedule: ScheduleSlot[];
 }
 
+// One page of results. IIUM sends the courses and the page total together.
+export interface SchedulePage {
+  courses: Course[];
+  totalPages: number;
+}
+
 // What the HTTP layer depends on. Any data source (scraper, cache, DB) can implement it.
 export interface IScheduleReader {
-  getCourses(query: ScheduleQuery): Promise<Course[]>;
-  getTotalPages(query: ScheduleQuery): Promise<number>;
+  getPage(query: ScheduleQuery): Promise<SchedulePage>;
 }
