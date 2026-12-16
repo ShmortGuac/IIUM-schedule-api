@@ -1,4 +1,4 @@
-import type { Course, IScheduleReader, ScheduleQuery } from "../domain/schedule";
+import type { IScheduleReader, SchedulePage, ScheduleQuery } from "../domain/schedule";
 import type { ICourseParser, IHtmlFetcher, IPageCountParser, IScheduleUrlBuilder } from "./ports";
 
 export class IiumScheduleScraper implements IScheduleReader {
@@ -9,15 +9,11 @@ export class IiumScheduleScraper implements IScheduleReader {
     private readonly pageCountParser: IPageCountParser,
   ) {}
 
-  async getCourses(query: ScheduleQuery): Promise<Course[]> {
-    return this.courseParser.parse(await this.fetchPage(query));
-  }
-
-  async getTotalPages(query: ScheduleQuery): Promise<number> {
-    return this.pageCountParser.parse(await this.fetchPage(query));
-  }
-
-  private fetchPage(query: ScheduleQuery): Promise<string> {
-    return this.fetcher.fetchHtml(this.urlBuilder.build(query));
+  async getPage(query: ScheduleQuery): Promise<SchedulePage> {
+    const html = await this.fetcher.fetchHtml(this.urlBuilder.build(query));
+    return {
+      courses: this.courseParser.parse(html),
+      totalPages: this.pageCountParser.parse(html),
+    };
   }
 }

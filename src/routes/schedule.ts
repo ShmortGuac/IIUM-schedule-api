@@ -1,5 +1,6 @@
 import { Elysia, type Static } from "elysia";
 import type { IScheduleReader, ScheduleQuery } from "../domain/schedule";
+import { config } from "../config";
 import { UpstreamError } from "../scraper/HttpHtmlFetcher";
 import { coursesResponse, errorResponse, pagesResponse, scheduleQuery } from "./schemas";
 
@@ -14,6 +15,9 @@ function toScheduleQuery(query: Static<typeof scheduleQuery>): ScheduleQuery {
   };
 }
 
+// Set only on success, so browsers never hold on to an error.
+const CACHE_CONTROL = `public, max-age=${config.cache.browserMaxAgeSeconds}`;
+
 export const createScheduleRoutes = (reader: IScheduleReader) =>
   new Elysia()
     .onError(({ error, set }) => {
@@ -23,8 +27,9 @@ export const createScheduleRoutes = (reader: IScheduleReader) =>
       }
     })
 
-    .get("/schedule", async ({ query }) => {
-      const courses = await reader.getCourses(toScheduleQuery(query));
+    .get("/schedule", async ({ query, set }) => {
+      const { courses } = await reader.getPage(toScheduleQuery(query));
+      set.headers["cache-control"] = CACHE_CONTROL;
       return {
         data: courses,
         message: courses.length > 0 ? "Schedules fetched successfully" : "No schedules found for the given parameters",
@@ -39,9 +44,11 @@ export const createScheduleRoutes = (reader: IScheduleReader) =>
       response: { 200: coursesResponse, 502: errorResponse },
     })
 
-    .get("/schedule/pages", async ({ query }) => {
+    .get("/schedule/pages", async ({ query, set }) => {
+      const { totalPages } = await reader.getPage(toScheduleQuery(query));
+      set.headers["cache-control"] = CACHE_CONTROL;
       return {
-        data: await reader.getTotalPages(toScheduleQuery(query)),
+        data: totalPages,
         message: "Total pages fetched successfully",
       };
     },
