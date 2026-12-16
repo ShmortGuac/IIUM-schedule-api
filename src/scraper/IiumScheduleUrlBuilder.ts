@@ -22,8 +22,12 @@ export class IiumScheduleUrlBuilder implements IScheduleUrlBuilder {
   }
 }
 
-// IIUM only matches "BICS 1301", so "bics1301" is reformatted the same way the site's own form does.
+// IIUM stores codes as "BICS 1301", except those of 9+ characters, which have no space ("RKFQ7992A").
+const UNSPACED_CODE_LENGTH = 9;
+
+// Reformats "bics1301" the same way the site's own form does, since IIUM only matches its stored spelling.
 function normalizeCourseCode(course: string): string {
   const compact = course.toUpperCase().replace(/\s+/g, "");
+  if (compact.length >= UNSPACED_CODE_LENGTH) return compact;
   return compact.replace(/^([A-Z]+)(\d)/, "$1 $2");
 }
